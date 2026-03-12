@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+*.pkl
+static/uploads/
+env/
+*.egg-info/
+.DS_Store

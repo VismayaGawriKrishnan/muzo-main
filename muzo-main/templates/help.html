@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="now-playing container py-4">
+        <div class="mx-auto max-width-800">
+            <h2 class="mb-3">🚧 Help &amp; Instructions</h2>
+            <p>Welcome to <strong>Muzo</strong>, your AI-assisted music genre classifier and melody creator.</p>
+            <h3 class="mt-4">Analyze Music</h3>
+            <ul class="list-group mb-3">
+                <li class="list-group-item">Navigate to the <em>Analyze Music</em> tab (sidebar).</li>
+                <li class="list-group-item">Click or drag &amp; drop an <code>.mp3</code> file into the upload box.</li>
+                <li class="list-group-item">Press <strong>Analyze Music</strong> to send the file to the server.</li>
+                <li class="list-group-item">The app will show a prediction, plus a waveform and playback controls.</li>
+            </ul>
+            <h3 class="mt-4">Create Melody</h3>
+            <ul class="list-group mb-3">
+                <li class="list-group-item">Open the <em>Create Melody</em> tab.</li>
+                <li class="list-group-item">Press the keys to play notes or hit "Random Melody" for a quick tune.</li>
+                <li class="list-group-item">Use the <strong>Record</strong> button to capture what you play; it will toggle to "Stop".</li>
+                <li class="list-group-item">After stopping, a download link appears allowing you to save your recording.</li>
+                <li class="list-group-item">The melody is automatically classified and the result is displayed below the controls.</li>
+            </ul>
+            <h3 class="mt-4">Troubleshooting</h3>
+            <ul class="list-group mb-3">
+                <li class="list-group-item">If uploads seem stuck, a "Processing…" message will display; please be patient...</li>
+                <li class="list-group-item">Only MP3 files are supported for analysis; other formats are ignored.</li>
+                <li class="list-group-item">If the app cannot load a trained model, it will give a random genre instead.</li>
+            </ul>
+            <p>Enjoy experimenting with music!</p>
+        </div>
+    </div>
+{% endblock %}

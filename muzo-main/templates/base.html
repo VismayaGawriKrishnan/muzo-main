@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Muzo - Music Genre Classifier</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-ENjdO4Dr2bkBIFxQpeoA+GZrAyRnmW8r+e+X6Xr5A2Sch6frMvoQykCz6M0tD0H" crossorigin="anonymous">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar d-flex flex-column">
+    <div class="sidebar-header">
+        🎵 <span>Muzo</span>
+    </div>
+    <ul class="nav flex-column sidebar-nav">
+        <li class="nav-item">
+            <a class="nav-link {% if active=='analyse' %}active{% endif %}" href="{{ url_for('analyse') }}">Analyze Music</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if active=='create' %}active{% endif %}" href="{{ url_for('create') }}">Create Melody</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if active=='help' %}active{% endif %}" href="{{ url_for('help_page') }}">Help</a>
+        </li>
+    </ul>
+</div>
+
+<!-- Main Content -->
+<div class="main-content">
+    {% block content %}{% endblock %}
+</div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<!-- Bootstrap Bundle JS (includes Popper) -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-qCkHdkcV+8rj5QGHG2PY5BOI0JrhcVB1Vb22ZH4mBTBfcNYU14448v3NKGE0eRIv" crossorigin="anonymous"></script>
+
+{% block scripts %}{% endblock %}
+
+</body>
+</html>

@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div id="loading" class="loading" style="display:none;">
+        <div class="spinner-border text-success" role="status"><span class="visually-hidden">Processing...</span></div>
+    </div>
+    <div class="now-playing container py-4">
+        <div id="initial-view" class="text-center py-5">
+            <div class="display-1 mb-3">🎵</div>
+            <h1 class="display-4 mb-2">Muzo</h1>
+            <p class="lead text-muted mb-4">AI-Powered Music Genre Classifier</p>
+
+            <div id="error-container" class="alert alert-danger" style="display:none;"></div>
+
+            <form id="uploadForm">
+                <div class="upload-section card p-4 mb-3" id="uploadArea">
+                    <div class="upload-text">📤 Click or drag &amp; drop an MP3</div>
+                    <input type="file" name="file" accept=".mp3">
+                </div>
+                <button type="submit" class="btn btn-success btn-lg">Analyze Music</button>
+            </form>
+        </div>
+
+        <div id="prediction-view" class="text-center" style="display:none;">
+            <div class="album-art mx-auto mb-3">
+                <span id="album-icon"></span>
+            </div>
+
+            <div class="song-info mb-4">
+                <h2 class="h4" id="song-title"></h2>
+                <p class="text-muted small">Muzo Genre Analysis</p>
+                <div class="genre-badge" id="genre-badge"></div>
+            </div>
+
+            <div id="autoplayNotice" class="autoplay-notice alert alert-warning max-width-500 mx-auto" style="display:none;">
+                <strong>⚠️ Autoplay blocked:</strong> Click the PLAY button below to hear the music
+            </div>
+
+            <div class="player-controls mb-4">
+                <audio controls autoplay id="audioPlayer" class="w-100 mb-3">
+                    <source src="" type="audio/mpeg">
+                    Your browser does not support the audio element.
+                </audio>
+                <canvas class="waveform" id="waveform" class="w-100 mb-3"></canvas>
+                <div class="bars d-flex justify-content-center gap-1">
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="genres-container" class="mt-5 p-3 bg-dark rounded mx-auto max-width-500" style="display:none;">
+            <p class="text-uppercase text-muted fs-7 mb-2">📊 Trained Genres</p>
+            <div id="genres-list" class="d-flex flex-wrap gap-2">
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function showLoading() {
+        const loading = document.getElementById('loading');
+        if (loading) loading.style.display = 'block';
+    }
+
+    function hideLoading() {
+        const loading = document.getElementById('loading');
+        if (loading) loading.style.display = 'none';
+    }
+
+    function showError(message) {
+        const errorContainer = document.getElementById('error-container');
+        if (errorContainer) {
+            errorContainer.textContent = '⚠️ ' + message;
+            errorContainer.style.display = 'block';
+        }
+    }
+
+    function hideError() {
+        const errorContainer = document.getElementById('error-container');
+        if (errorContainer) {
+            errorContainer.style.display = 'none';
+        }
+    }
+
+    function getIconForGenre(genre) {
+        switch (genre.toLowerCase()) {
+            case 'rock': return '🎸';
+            case 'jazz': return '🎷';
+            case 'classical': return '🎻';
+            case 'hiphop':
+            case 'hip hop': return '🎤';
+            case 'country': return '🤠';
+            case 'melody': return '🎼';
+            case 'pop': return '💿';
+            default: return '🎵';
+        }
+    }
+
+    function drawWaveform(arrayBuffer) {
+        const canvas = document.getElementById('waveform');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        audioCtx.decodeAudioData(arrayBuffer, buffer => {
+            const data = buffer.getChannelData(0);
+            const step = Math.ceil(data.length / canvas.width);
+            const amp = canvas.height / 2;
+            ctx.fillStyle = '#1DB954';
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < canvas.width; i++) {
+                let min = 1.0, max = -1.0;
+                for (let j = 0; j < step; j++) {
+                    const datum = data[(i * step) + j];
+                    if (datum < min) min = datum;
+                    if (datum > max) max = datum;
+                }
+                ctx.fillRect(i, (1 + min) * amp, 1, Math.max(1, (max - min) * amp));
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const uploadForm = document.getElementById('uploadForm');
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = uploadArea.querySelector('input[type=file]');
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+        uploadArea.addEventListener('dragover', e => {
+            e.preventDefault();
+            uploadArea.style.background = 'rgba(29, 185, 84, 0.3)';
+        });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.background = 'rgba(29, 185, 84, 0.1)';
+        });
+        uploadArea.addEventListener('drop', e => {
+            e.preventDefault();
+            uploadArea.style.background = 'rgba(29, 185, 84, 0.1)';
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                uploadForm.dispatchEvent(new Event('submit'));
+            }
+        });
+
+        uploadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideError();
+            showLoading();
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            try {
+                // 1. Upload file and get path
+                const uploadResponse = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!uploadResponse.ok) {
+                    const errorData = await uploadResponse.json();
+                    throw new Error(errorData.error || 'File upload failed');
+                }
+
+                const uploadData = await uploadResponse.json();
+                const filePath = uploadData.filepath;
+                const genres = uploadData.genres;
+
+                // Update UI
+                document.getElementById('initial-view').style.display = 'none';
+                document.getElementById('prediction-view').style.display = 'block';
+                document.getElementById('song-title').textContent = fileInput.files[0].name.replace('.mp3', '');
+
+                const audioPlayer = document.getElementById('audioPlayer');
+                const source = audioPlayer.querySelector('source');
+                source.src = `/static/${filePath}`;
+                audioPlayer.load();
+                
+                // Draw waveform
+                fetch(source.src)
+                    .then(r => r.arrayBuffer())
+                    .then(drawWaveform);
+                
+                audioPlayer.play().catch(() => {
+                    document.getElementById('autoplayNotice').style.display = 'block';
+                });
+
+                // 2. Predict genre
+                const predictResponse = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ filepath: filePath })
+                });
+
+                if (!predictResponse.ok) {
+                    const errorData = await predictResponse.json();
+                    throw new Error(errorData.error || 'Prediction failed');
+                }
+
+                const predictData = await predictResponse.json();
+                const prediction = predictData.prediction;
+
+                // Update UI with prediction
+                document.getElementById('genre-badge').textContent = prediction;
+                document.getElementById('album-icon').textContent = getIconForGenre(prediction);
+                const albumArt = document.querySelector('.album-art');
+                albumArt.className = 'album-art mx-auto mb-3 ' + prediction.toLowerCase().replace(' ', '').replace('-', '');
+
+
+                // Display trained genres
+                const genresContainer = document.getElementById('genres-container');
+                const genresList = document.getElementById('genres-list');
+                genresList.innerHTML = '';
+                if (genres && genres.length > 0) {
+                    genres.forEach(genre => {
+                        const span = document.createElement('span');
+                        span.className = 'badge bg-success text-dark';
+                        span.textContent = genre;
+                        genresList.appendChild(span);
+                    });
+                    genresContainer.style.display = 'block';
+                }
+
+
+            } catch (error) {
+                showError(error.message);
+                document.getElementById('initial-view').style.display = 'block';
+                document.getElementById('prediction-view').style.display = 'none';
+            } finally {
+                hideLoading();
+            }
+        });
+    });
+</script>
+{% endblock %}

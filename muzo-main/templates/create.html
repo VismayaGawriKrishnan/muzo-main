@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="now-playing container py-4 text-center">
+        <div class="music-maker card p-4 mx-auto max-width-500">
+            <h3 class="mb-3">🎹 Create Your Own Melody</h3>
+            <p class="text-muted mb-3">Play notes or generate a random melody</p>
+            <div id="keys" class="d-flex flex-wrap justify-content-center gap-2 mb-3"></div>
+            <div class="maker-buttons">
+                <button id="randomMelody" class="btn btn-secondary">🎲 Random Melody</button>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Music maker script
+    function initMusicMaker() {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const notes = {
+            C4:261.63, D4:293.66, E4:329.63, F4:349.23, G4:392.00, A4:440.00, B4:493.88, C5:523.25
+        };
+        const keysDiv = document.getElementById('keys');
+        for (const [name,freq] of Object.entries(notes)) {
+            const btn = document.createElement('button');
+            btn.textContent = name;
+            btn.addEventListener('click', () => playNote(freq));
+            keysDiv.appendChild(btn);
+        }
+
+        document.getElementById('randomMelody').addEventListener('click', () => {
+            playRandomMelody();
+        });
+
+        function playNote(freq) {
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            osc.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.5);
+        }
+
+        function playRandomMelody() {
+            const noteNames = Object.keys(notes);
+            let index = 0;
+            const interval = setInterval(() => {
+                playNote(notes[noteNames[index % noteNames.length]]);
+                index++;
+                if (index > 15) clearInterval(interval);
+            }, 300);
+        }
+    }
+
+    window.addEventListener('load', initMusicMaker);
+</script>
+{% endblock %}
